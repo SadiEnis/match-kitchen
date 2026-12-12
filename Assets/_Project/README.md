@@ -5,14 +5,37 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Klasör | Sorumluluk |
 |---|---|
 | Core/Recipes | Unity bilmeyen C# tarif kuralları ve bağımsız ilerleme |
-| Core/Board | Tahta düzeni, denemedeki taşlar, temizleme ve yerçekimi |
+| Core/Board | Tahta düzeni, temizleme, yerçekimi ve ağırlıklı taş üretimi |
 | Editor/Board | Taş koyma ve kaldırma denemesi |
 | Core/Matching | Eşleşmeleri bulma, takası doğrulama ve geçersiz takası geri alma |
-| Editor/Matching | Eşleşme, takas, temizleme ve düşüş önizlemesi |
+| Editor/Matching | Eşleşme, takas, temizleme, düşüş ve dolum önizlemesi |
 | Runtime/Data | Inspector'dan düzenlenen ScriptableObject tanımları |
 | Editor/Recipes | Tarif Inspector'ı ve Recipe Playground; oyuncu build'ine girmez |
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Marul, domates ve salata örnek asset'leri |
+
+## 7. Boşlukları doldurma (Refill)
+
+**Match Kitchen > Match Playground** içinde **Dolum örneği** düğmesine bas. **Yeni taşlar** alanında seed değerini 42, marul ve domates ağırlıklarını 1 yap. **Boşlukları doldur** ile beş taş üretilir. **Dolum öncesi** ve **Şimdiki tahta** arasında geçiş yaparak eski taşların yerinde kaldığını görebilirsin.
+
+| Seed | Marul ve domates ağırlıkları | Üretilen 5 taş | Dolumdan sonra eşleşen toplam taş |
+|---|---|---|---|
+| 42 | 1 ve 1 | 3 marul, 2 domates | 7 |
+| 42 | 3 ve 1 | 4 marul, 1 domates | 8 |
+
+Her satır için **Dolum örneği** ile baştan başla. Eski taşlar da eşleşmeye katılabildiği için eşleşen taş sayısı yeni taş sayısını aşabilir. Yeni taşta +, eşleşen taşta ✓ görünür. İkisi aynı hücredeyse ✓ önceliklidir. Taşın üstüne gelerek giriş hücresini, hedefini ve sırasını görebilirsin.
+
+### Bir dolum nasıl işler?
+
+1. `BoardResolver.GetRefillStatus` havada taş varsa önce yerçekimi gerektiğini bildirir. Tahta doluysa işlem rastgele sayı tüketmez.
+2. `BoardResolver.Refill` sütunları soldan sağa, her sütundaki açık bölümleri aşağıdan yukarıya gezer. Kapalı hücreler giriş noktalarını ayırır. Her bölümün en alttaki boşluğu önce dolar.
+3. `IngredientPool` sıralı ve pozitif tamsayı ağırlıklarını kullanır. Ağırlıklar 3 ve 1 ise her çekilişte marul olasılığı %75, domates olasılığı %25 olur. Tek bir dolumda kesin adet garantisi yoktur.
+4. `TileSpawn` malzeme kimliğini, bölümün en üst oynanabilir hücresini (`EntryCell`), giriş sırasını (`QueueIndex`, kodda 0'dan başlar) ve hedefi (`To`) taşır. Animasyon için başlangıç, giriş hücresinin üst kenarıdır. Örnekte orta sütunun alt bölümü (2, 1), üst bölümü (2, 4) hücresinden beslenir.
+5. Dolum hamle harcamaz. Yeni eşleşmeler önizlemede işaretlenir. **Eşleşmeleri temizle** ile bir sonraki adımı elle başlatabilirsin. Başlangıç tahtası üretimi ve otomatik zincirler ayrı aşamalardır.
+
+`SeededRandomSource` her denemede bir kez oluşturulur. Aynı örneği açmak veya seed değerini değiştirmek diziyi başa alır. Ardışık dolumlar aynı diziden devam eder. Ağırlıkları değiştirmek diziyi başa almaz. Tam tekrar için aynı başlangıç, hamleler, malzeme sırası, ağırlıklar, seed ve algoritma sürümü (`splitmix64-v1`) gerekir.
+
+Test Runner'da **EditMode > RefillTests** grubunu açabilirsin.
 
 ## 6. Yerçekimi (Gravity)
 

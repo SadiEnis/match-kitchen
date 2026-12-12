@@ -57,5 +57,61 @@ namespace MatchKitchen.Core.Board
             }
             return falls.AsReadOnly();
         }
+
+        public static RefillStatus GetRefillStatus(BoardState board)
+        {
+            if (board == null) throw new ArgumentNullException(nameof(board));
+            var layout = board.Definition;
+            bool hasSpace = false;
+            for (int x = 0; x < layout.Width; x++)
+            {
+                bool gapBelow = false;
+                for (int y = 0; y < layout.Height; y++)
+                {
+                    var cell = new CellPosition(x, y);
+                    if (!layout.IsPlayable(cell)) gapBelow = false;
+                    else if (board.GetTile(cell) == null)
+                    {
+                        gapBelow = true;
+                        hasSpace = true;
+                    }
+                    else if (gapBelow) return RefillStatus.NeedsGravity;
+                }
+            }
+            return hasSpace ? RefillStatus.Ready : RefillStatus.Full;
+        }
+
+        public static IReadOnlyList<TileSpawn> Refill(BoardState board, IngredientPool pool, IRandomSource random)
+        {
+            if (pool == null) throw new ArgumentNullException(nameof(pool));
+            if (random == null) throw new ArgumentNullException(nameof(random));
+            // Validate the whole board before consuming any random draws.
+            var status = GetRefillStatus(board);
+            if (status == RefillStatus.NeedsGravity)
+                throw new InvalidOperationException("Apply gravity before refilling.");
+            if (status == RefillStatus.Full) return Array.Empty<TileSpawn>();
+
+            var layout = board.Definition;
+            var spawns = new List<TileSpawn>();
+            for (int x = 0; x < layout.Width; x++)
+            {
+                for (int y = 0; y < layout.Height; y++)
+                {
+                    var cell = new CellPosition(x, y);
+                    if (!layout.IsPlayable(cell) || board.GetTile(cell) != null) continue;
+
+                    // On a settled board, every cell above this gap up to the next wall is empty.
+                    int firstEmpty = y;
+                    while (y + 1 < layout.Height && layout.IsPlayable(new CellPosition(x, y + 1))) y++;
+                    var entry = new CellPosition(x, y);
+                    for (int row = firstEmpty; row <= y; row++)
+                        spawns.Add(new TileSpawn(pool.Pick(random), entry, row - firstEmpty, new CellPosition(x, row)));
+                }
+            }
+
+            foreach (var spawn in spawns)
+                board.PlaceTile(spawn.To, spawn.IngredientId);
+            return spawns.AsReadOnly();
+        }
     }
 }
