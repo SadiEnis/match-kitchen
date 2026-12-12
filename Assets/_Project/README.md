@@ -5,14 +5,33 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Klasör | Sorumluluk |
 |---|---|
 | Core/Recipes | Unity bilmeyen C# tarif kuralları ve bağımsız ilerleme |
-| Core/Board | Tahtanın sabit düzeni ve her denemedeki taşlar |
+| Core/Board | Tahta düzeni, denemedeki taşlar ve eşleşmelerin temizlenmesi |
 | Editor/Board | Taş koyma ve kaldırma denemesi |
 | Core/Matching | Eşleşmeleri bulma, takası doğrulama ve geçersiz takası geri alma |
-| Editor/Matching | Hazır düzenlerde ve kendi çizdiğin tahtada eşleşme ve takas denemeleri |
+| Editor/Matching | Eşleşme, takas ve temizleme önizlemesi |
 | Runtime/Data | Inspector'dan düzenlenen ScriptableObject tanımları |
 | Editor/Recipes | Tarif Inspector'ı ve Recipe Playground; oyuncu build'ine girmez |
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Marul, domates ve salata örnek asset'leri |
+
+## 5. Eşleşmeleri temizleme (Clear)
+
+**Match Kitchen > Match Playground** penceresinde **T oluştur** örneğini aç. Ortadaki domatesi ve hemen üstündeki marulu seç. Beş marul işaretlenir. **Eşleşmeleri temizle** ile bu beş taşı kaldır. Domates yerinde kalır, altındaki hücreler boşalır. Geçerli takas sayısı 1 kalır.
+
+**Temizleme öncesi** ile kaldırılan taşları tekrar görebilirsin. Bu salt okunur önizleme tahtayı değiştirmez. **Şimdiki tahta** ile denemeye dön. Düzeni değiştirmek, yeni bir örnek açmak veya geçerli bir takas yapmak son karşılaştırmayı kapatır.
+
+| Deneme | Beklenen sonuç |
+|---|---|
+| Çift üçlü örneğinde ortadaki domatesi üstündeki marulla değiştir ve temizle | 3 marul ve 3 domates aynı adımda toplanır. |
+| Kesişim örneğini doğrudan temizle | Ortadaki domates bir kez sayılır. Toplam 9 domates kaldırılır. |
+| Kesinti örneğini aç veya temizlenmiş tahtaya bak | Eşleşme yokken temizleme düğmesi devre dışıdır. |
+
+`BoardResolver.ClearMatches(board)` güncel tahtadaki bütün eşleşmeleri bulur. Tarama bittikten sonra her eşleşen hücrede `RemoveTile` çağırır. Bu sırayla, bir üçlü temizlenirken kesişen diğer üçlüyü kaybetmeyiz.
+
+- `ClearResult.Tiles` her kaldırılan taşın konumunu ve malzeme kimliğini saklar. Önizleme bu bilgiyi kullanır.
+- `ClearResult.Collected` o adımın malzeme sayılarını tutar. İleride sipariş dağıtıcısı bu bilgiyi alacak. Sonraki adıma malzeme devredilmez.
+
+Deneme penceresindeki düğme adımları ayrı incelemek içindir. Bu aşamada yerçekimi, yeniden doldurma ve sipariş dağıtımı çalışmaz. Test Runner içinde **EditMode > ClearTests** grubunu açabilirsin.
 
 ## 4. Komşu taşları değiştirme
 
