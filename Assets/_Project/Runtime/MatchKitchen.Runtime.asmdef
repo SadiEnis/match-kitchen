@@ -1,5 +1,5 @@
 {
   "name": "MatchKitchen.Runtime",
   "rootNamespace": "MatchKitchen.Runtime",
-  "references": ["MatchKitchen.Core"]
+  "references": ["MatchKitchen.Core", "Unity.InputSystem"]
 }

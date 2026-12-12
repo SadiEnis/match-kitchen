@@ -12,7 +12,18 @@ namespace MatchKitchen.Runtime.Gameplay
         private Rect lastViewport;
         private Vector2 lastSize;
 
-        private void LateUpdate()
+        public int LayoutVersion { get; private set; }
+
+        public Vector2 ScreenToBoard(Vector2 screenPoint) =>
+            transform.InverseTransformPoint(ScreenToWorld(screenPoint));
+
+        private Vector3 ScreenToWorld(Vector2 screenPoint)
+        {
+            float depth = transform.position.z - boardCamera.transform.position.z;
+            return boardCamera.ScreenToWorldPoint(new Vector3(screenPoint.x, screenPoint.y, depth));
+        }
+
+        private void Update()
         {
             Rect safeArea = Screen.safeArea;
             Rect viewport = boardCamera.pixelRect;
@@ -21,14 +32,14 @@ namespace MatchKitchen.Runtime.Gameplay
             if (safeArea.width <= 0 || safeArea.height <= 0 || viewport.height <= 0) return;
 
             Rect fit = BoardFit.Inside(safeArea, size.x, size.y);
-            float depth = transform.position.z - boardCamera.transform.position.z;
-            transform.position = boardCamera.ScreenToWorldPoint(new Vector3(fit.center.x, fit.center.y, depth));
+            transform.position = ScreenToWorld(fit.center);
             float worldPerPixel = 2f * boardCamera.orthographicSize / viewport.height;
             transform.localScale = Vector3.one * (fit.height * worldPerPixel / size.y);
 
             lastSafeArea = safeArea;
             lastViewport = viewport;
             lastSize = size;
+            LayoutVersion++;
         }
     }
 }

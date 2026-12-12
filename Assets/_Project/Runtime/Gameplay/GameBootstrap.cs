@@ -8,6 +8,7 @@ namespace MatchKitchen.Runtime.Gameplay
     {
         [SerializeField] private BoardLayoutAsset layout;
         [SerializeField] private BoardView boardView;
+        [SerializeField] private InputController boardInput;
 
         public BoardState Board { get; private set; }
 
@@ -15,6 +16,16 @@ namespace MatchKitchen.Runtime.Gameplay
         {
             Board = layout.ToDefinition().CreateState();
             boardView.Build(Board);
+            boardInput.Initialize(Board, boardView);
+        }
+
+        [ContextMenu("Restart Swap Preview")]
+        private void RestartSwapPreview()
+        {
+            if (!Application.isPlaying || Board == null) return;
+            Board = Board.Definition.CreateState();
+            boardView.Refresh(Board);
+            boardInput.Initialize(Board, boardView);
         }
     }
 }

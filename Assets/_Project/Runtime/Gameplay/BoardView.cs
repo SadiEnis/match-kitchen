@@ -20,9 +20,13 @@ namespace MatchKitchen.Runtime.Gameplay
         [SerializeField] private SpriteRenderer tilePrefab;
         [SerializeField] private TileArt[] tiles = Array.Empty<TileArt>();
 
+        private readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        private readonly List<(SpriteRenderer Cell, Color Original)> highlights = new List<(SpriteRenderer, Color)>();
+        private SpriteRenderer[,] cells;
+        private SpriteRenderer[,] pieces;
+
         public void Build(BoardState board)
         {
-            var sprites = new Dictionary<string, Sprite>();
             foreach (var tile in tiles)
             {
                 if (tile.ingredient == null || tile.sprite == null)
@@ -31,6 +35,8 @@ namespace MatchKitchen.Runtime.Gameplay
             }
 
             var layout = board.Definition;
+            cells = new SpriteRenderer[layout.Width, layout.Height];
+            pieces = new SpriteRenderer[layout.Width, layout.Height];
             frame.size = new Vector2(layout.Width + 0.5f, layout.Height + 0.5f);
             var origin = new Vector3((1 - layout.Width) * 0.5f, (1 - layout.Height) * 0.5f);
             for (int y = 0; y < layout.Height; y++)
@@ -39,21 +45,50 @@ namespace MatchKitchen.Runtime.Gameplay
                 var cell = new CellPosition(x, y);
                 if (!layout.IsPlayable(cell)) continue;
                 Vector3 point = origin + new Vector3(x, y);
-                CreateCell(cell, point);
-
-                string id = board.GetTile(cell);
-                if (id == null) continue;
-                if (!sprites.TryGetValue(id, out var sprite))
-                    throw new InvalidOperationException($"No tile sprite for '{id}' at {cell}.");
-
+                cells[x, y] = CreateCell(cell, point);
                 var tile = Instantiate(tilePrefab, transform, false);
-                tile.name = $"{id} {cell}";
                 tile.transform.localPosition = point;
-                tile.sprite = sprite;
+                pieces[x, y] = tile;
+                RefreshTile(board, cell);
             }
         }
 
-        private void CreateCell(CellPosition cell, Vector3 point)
+        public void Refresh(BoardState board)
+        {
+            for (int y = 0; y < board.Definition.Height; y++)
+            for (int x = 0; x < board.Definition.Width; x++)
+            {
+                var cell = new CellPosition(x, y);
+                if (board.Definition.IsPlayable(cell)) RefreshTile(board, cell);
+            }
+        }
+
+        public void RefreshTile(BoardState board, CellPosition cell)
+        {
+            string id = board.GetTile(cell);
+            var tile = pieces[cell.X, cell.Y];
+            Sprite sprite = null;
+            if (id != null && !sprites.TryGetValue(id, out sprite))
+                throw new InvalidOperationException($"No tile sprite for '{id}' at {cell}.");
+            tile.sprite = sprite;
+            tile.name = $"{id ?? "Empty"} {cell}";
+        }
+
+        public void Highlight(CellPosition cell, Color color)
+        {
+            var background = cells[cell.X, cell.Y];
+            highlights.Add((background, background.color));
+            background.color = color;
+        }
+
+        public void ClearHighlights()
+        {
+            foreach (var highlight in highlights)
+                highlight.Cell.color = highlight.Original;
+            highlights.Clear();
+        }
+
+        private SpriteRenderer CreateCell(CellPosition cell, Vector3 point)
         {
             var background = new GameObject($"Cell {cell}").AddComponent<SpriteRenderer>();
             background.transform.SetParent(transform, false);
@@ -63,6 +98,7 @@ namespace MatchKitchen.Runtime.Gameplay
             background.sortingOrder = frame.sortingOrder + 1;
             if ((cell.X + cell.Y) % 2 == 0)
                 background.color = new Color32(239, 218, 192, 255);
+            return background;
         }
     }
 }

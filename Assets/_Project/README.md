@@ -10,16 +10,35 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Core/Matching | Eşleşmeleri bulma, takası doğrulama ve geçersiz takası geri alma |
 | Editor/Matching | Eşleşme, takas, temizleme, düşüş ve dolum önizlemesi |
 | Runtime/Data | Inspector'dan düzenlenen ScriptableObject tanımları |
-| Runtime/Gameplay | Tahtayı kurma, çizme ve ekranın güvenli alanına sığdırma |
+| Runtime/Gameplay | Tahtayı kurma, çizme, ekrana sığdırma ve oyuncu girdisini işleme |
 | Scenes | Gameplay sahnesi |
 | Editor/Recipes | Tarif Inspector'ı ve Recipe Playground; oyuncu build'ine girmez |
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Malzemeler, tarifler, başlangıç düzenleri, sprite'lar ve prefab'lar |
 
+## 9. Taş seçimi ve takas önizlemesi
+
+`Scenes/Gameplay.unity` sahnesinde Play'e bas. Marul denemelerinde üst sırada soldan ikinci taşı kullan.
+
+| Deneme | Beklenen sonuç |
+|---|---|
+| Üst sıradaki marula dokun, sonra aynı marula tekrar dokun | Zemin önce sarı olur, sonra eski rengine döner. |
+| Bir taş seç, ardından uzak bir taşa veya tahta dışına dokun | Seçim uzak taşa geçer veya tahta dışında iptal olur. |
+| Sol üstteki domatesi sağa sürükle ve bırak | İki hücre kısa süre kırmızı olur. Taşlar yerlerini korur. |
+| Üst sıradaki marula, ardından hemen altındaki domatese dokun | Üstteki ilk üç domatesin zemini turkuaz olur. |
+| **Gameplay > Game Bootstrap** bileşeninin üç nokta menüsünden **Restart Swap Preview** seç | Play modunda başlangıç düzeni geri gelir. |
+| Aynı marulu aşağı sürükleyip bırak | İki dokunuşla aynı sonuç alınır. |
+
+`InputController` Unity Input System üzerinden fare veya dokunma konumunu alır. `BoardFitter` bu konumu tahtanın yerel koordinatlarına çevirir. Ekran yerleşimi hareket sırasında değişirse sürükleme iptal edilir.
+
+`BoardGesture` hücre kenarının %35'inden kısa hareketleri dokunma olarak yorumlar. Uzun sürükleme tek bir komşuyu hedefler. Çapraza yakın sürüklemeler iptal edilir. Geçerlilik kararını `SwapResolver` verir. `BoardView` başarılı takasta yalnızca iki taşın görselini günceller.
+
+Bu prototipte ilk geçerli takastan sonra girdi kilitlenir. Temizleme, düşüş ve dolum henüz sahnede oynatılmaz. Otomatik kontroller için **Test Runner > EditMode > BoardGestureTests** grubunu çalıştırabilirsin.
+
 ## 8. Gameplay sahnesi
 
 1. `Scenes/Gameplay.unity` sahnesini aç. **Gameplay** nesnesindeki **Game Bootstrap** bileşeninde `Prototype01` seçili. Düzeni `Content/Boards/Prototype01` üzerinden inceleyebilirsin. Inspector'da ilk satır tahtanın en üstüdür. Her satır aynı uzunlukta olmalı. Boş referans, oynanabilir boş hücre bırakır.
-2. **Play** ile **Game** görünümüne geç. Çerçevenin içinde 8×8 taş görünür. Üst sıranın ilk üç taşı domates, marul, domates olmalı. İkinci sıradaki domatesle marulu takas etmek geçerli bir hamledir. Bunu şimdilik `GameplayAssetTests` kontrol ediyor. Dokunma ve takas etkileşimi henüz bağlı değil.
+2. **Play** ile **Game** görünümüne geç. Çerçevenin içinde 8×8 taş görünür. Üst sıranın ilk üç taşı domates, marul, domates olmalı. İkinci sıradaki domatesle marulu takas etmek geçerli bir hamledir. Bu düzeni `GameplayAssetTests` kontrol ediyor.
 3. **Hierarchy > Board** altında bir taşı seç. Play'den çıkmadan Game görünümünü 9:16, 1:1 ve 16:9 oranlarına getir. Seçim ve taşların sırası korunmalı. Tüm çerçeve görünmeli ve hücreler kare kalmalı.
 
 `GameBootstrap` her oturuma bir `BoardState` oluşturur. `BoardView` malzeme kimliklerini sprite'larla eşler. Zemin ve taş aynı yerel koordinatta iki ayrı nesnedir. Böylece düşüş sırasında yalnız taş hareket edebilir. Yeni bir malzeme için **Board View > Tiles** listesine malzeme ve sprite ikilisini ekle.
