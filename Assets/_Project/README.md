@@ -7,12 +7,32 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Core/Recipes | Unity bilmeyen C# tarif kuralları ve bağımsız ilerleme |
 | Core/Board | Tahtanın sabit düzeni ve her denemedeki taşlar |
 | Editor/Board | Taş koyma ve kaldırma denemesi |
-| Core/Matching | Tahtayı değiştirmeden eşleşen hücreleri bulma |
-| Editor/Matching | Eşleşmeleri örnek düzenlerde ve kendi çizdiğin tahtada görme |
+| Core/Matching | Eşleşmeleri bulma, takası doğrulama ve geçersiz takası geri alma |
+| Editor/Matching | Hazır düzenlerde ve kendi çizdiğin tahtada eşleşme ve takas denemeleri |
 | Runtime/Data | Inspector'dan düzenlenen ScriptableObject tanımları |
 | Editor/Recipes | Tarif Inspector'ı ve Recipe Playground; oyuncu build'ine girmez |
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Marul, domates ve salata örnek asset'leri |
+
+## 4. Komşu taşları değiştirme
+
+**Match Kitchen > Match Playground** içinde **Takas örneği** düğmesine bas. Play Mode gerekmez. İki taşı sırayla seç. Aynı taşa ikinci kez tıklamak seçimi kaldırır.
+
+| Deneme | Beklenen sonuç |
+|---|---|
+| Ortadaki domatesi ve solundaki marulu seç | Yeni üçlü oluşmaz. İki taş da eski konumundadır ve sayaç 0 kalır. |
+| Aynı tahtada ortadaki domatesi ve hemen üstündeki marulu seç | Orta sırada üç marul işaretlenir. Sayaç 1 olur. |
+| **Çift üçlü** örneğinde aynı dikey takası yap | Üç domates ve üç marul işaretlenir. Tek hamle yapılmıştır. |
+| **T oluştur** örneğinde aynı dikey takası yap | İki üçlünün ortak taşı bir defa sayılır. Beş taş işaretlenir. |
+
+Örnek seçmek tahtayı ve sayacı sıfırlar. **Düzenle** ile kendi dizilimini kurup **Takas** moduna geçebilirsin. Kapalı veya boş hücreler bu modda seçilemez.
+
+1. `SwapResolver.TrySwap` sınırları, yatay/dikey komşuluğu ve her iki hücrede farklı taşlar bulunduğunu kontrol eder.
+2. `BoardState.ExchangeTiles` iki taşı geçici olarak değiştirir. `MatchFinder.Find` yeni düzeni tarar.
+3. Değişen iki hücreden en az biri eşleşiyorsa takas kalır. Başka yerdeki bir üçlü tek başına yeterli değildir. Başarısız denemede `finally` bloğu ilk düzeni geri getirir.
+4. `SwapResult` kabul durumunu, ret nedenini ve başarı halinde tahtadaki tüm eşleşen hücreleri verir. Önceden oluşturduğun diğer üçlüler de bu toplamda görünür.
+
+Sayaç yalnızca bu deneme penceresinde yapılan başarılı takasları sayar. Bölümün hamle bütçesi ileride oturum tarafından yönetilecek. Taşlar henüz otomatik temizlenmez. Test Runner'da **EditMode > SwapTests** grubunu çalıştırabilirsin.
 
 ## 3. Eşleşme bulma
 

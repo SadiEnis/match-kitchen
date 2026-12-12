@@ -33,6 +33,18 @@ namespace MatchKitchen.Core.Board
             tiles[cell.X, cell.Y] = ingredientId;
         }
 
+        // Only the resolver decides whether exchanging these two tiles is a legal move.
+        internal void ExchangeTiles(CellPosition a, CellPosition b)
+        {
+            string first = GetTile(a);
+            string second = GetTile(b);
+            if (first == null || second == null)
+                throw new InvalidOperationException("Both cells must contain a tile.");
+
+            tiles[a.X, a.Y] = second;
+            tiles[b.X, b.Y] = first;
+        }
+
         // Returning the removed ID lets the next step count collected ingredients.
         public string RemoveTile(CellPosition cell)
         {

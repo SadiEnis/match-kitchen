@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using MatchKitchen.Core.Board;
+using static MatchKitchen.Tests.TestBoard;
 using MatchKitchen.Core.Matching;
 using NUnit.Framework;
 
@@ -68,29 +67,6 @@ namespace MatchKitchen.Tests
             Assert.That(board.RemoveTile(P(1, 0)), Is.EqualTo("lettuce"));
             Assert.That(MatchFinder.Find(board), Is.Empty);
             Assert.That(first.Count, Is.EqualTo(3));
-        }
-
-        private static CellPosition P(int x, int y) => new CellPosition(x, y);
-
-        // Rows are written top to bottom, just as they appear in the window.
-        private static BoardState MakeBoard(params string[] rows)
-        {
-            var holes = new List<CellPosition>();
-            var tiles = new Dictionary<CellPosition, string>();
-            for (int row = 0; row < rows.Length; row++)
-            for (int x = 0; x < rows[row].Length; x++)
-            {
-                var position = P(x, rows.Length - 1 - row);
-                switch (rows[row][x])
-                {
-                    case '#': holes.Add(position); break;
-                    case 'L': tiles.Add(position, "lettuce"); break;
-                    case 'T': tiles.Add(position, "tomato"); break;
-                    case '.': break;
-                    default: throw new System.ArgumentException("Unknown test tile.");
-                }
-            }
-            return new BoardDefinition(rows[0].Length, rows.Length, holes, tiles).CreateState();
         }
     }
 }
