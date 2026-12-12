@@ -10,9 +10,21 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Core/Matching | Eşleşmeleri bulma, takası doğrulama ve geçersiz takası geri alma |
 | Editor/Matching | Eşleşme, takas, temizleme, düşüş ve dolum önizlemesi |
 | Runtime/Data | Inspector'dan düzenlenen ScriptableObject tanımları |
+| Runtime/Gameplay | Tahtayı kurma, çizme ve ekranın güvenli alanına sığdırma |
+| Scenes | Gameplay sahnesi |
 | Editor/Recipes | Tarif Inspector'ı ve Recipe Playground; oyuncu build'ine girmez |
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
-| Content | Marul, domates ve salata örnek asset'leri |
+| Content | Malzemeler, tarifler, başlangıç düzenleri, sprite'lar ve prefab'lar |
+
+## 8. Gameplay sahnesi
+
+1. `Scenes/Gameplay.unity` sahnesini aç. **Gameplay** nesnesindeki **Game Bootstrap** bileşeninde `Prototype01` seçili. Düzeni `Content/Boards/Prototype01` üzerinden inceleyebilirsin. Inspector'da ilk satır tahtanın en üstüdür. Her satır aynı uzunlukta olmalı. Boş referans, oynanabilir boş hücre bırakır.
+2. **Play** ile **Game** görünümüne geç. Çerçevenin içinde 8×8 taş görünür. Üst sıranın ilk üç taşı domates, marul, domates olmalı. İkinci sıradaki domatesle marulu takas etmek geçerli bir hamledir. Bunu şimdilik `GameplayAssetTests` kontrol ediyor. Dokunma ve takas etkileşimi henüz bağlı değil.
+3. **Hierarchy > Board** altında bir taşı seç. Play'den çıkmadan Game görünümünü 9:16, 1:1 ve 16:9 oranlarına getir. Seçim ve taşların sırası korunmalı. Tüm çerçeve görünmeli ve hücreler kare kalmalı.
+
+`GameBootstrap` her oturuma bir `BoardState` oluşturur. `BoardView` malzeme kimliklerini sprite'larla eşler. Zemin ve taş aynı yerel koordinatta iki ayrı nesnedir. Böylece düşüş sırasında yalnız taş hareket edebilir. Yeni bir malzeme için **Board View > Tiles** listesine malzeme ve sprite ikilisini ekle.
+
+`BoardFitter` tam ekran ortografik kamerada güvenli alan veya pencere değiştiğinde tek bir kök nesneyi konumlandırır ve ölçekler. `BoardFitTests` dikey, kare ve yatay alanları kapsar. Katlanabilir cihazlarda menteşenin örttüğü bölgeleri, Android'in uygulamayı yeniden oluşturduğu durumları ve gerçek cihaz geçişlerini ayrıca test edeceğiz.
 
 ## 7. Boşlukları doldurma (Refill)
 
@@ -151,4 +163,4 @@ Unity'de **Match Kitchen > Board Playground** menüsünü aç. Play Mode gerekme
 
 Tanım ve ilerleme ayrımı SRP'yi, Core'un Unity referansı olmaması bağımlılık sınırını uygular. Tek uygulaması olan basit sınıflara yapay interface eklenmedi.
 
-Recipe Playground bir eğitim/debug aracıdır, ürün UI'ı değildir. Derleme/domain reload sonrası deneme sıfırlanabilir; **Yeni deneme** ile yeniden başlatılır. Oyun sahnesi ve tahta sonraki adımlardadır.
+Recipe Playground bir eğitim/debug aracıdır. Derleme veya domain reload sonrası deneme sıfırlanabilir. **Yeni deneme** ile yeniden başlatılır.
