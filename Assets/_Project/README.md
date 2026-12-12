@@ -16,6 +16,19 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Malzemeler, tarifler, başlangıç düzenleri, sprite'lar ve prefab'lar |
 
+## 10. Takas animasyonu
+
+`Scenes/Gameplay.unity` sahnesinde Play'e bas. **Gameplay > Swap Animator > Seconds Per Leg** tek yönün süresini saniye cinsinden ayarlar. Varsayılan değer 0,16 saniyedir. Geçersiz hamlede gidiş ve dönüş toplam 0,32 saniye sürer. Her hamle başladığı andaki süreyi kullanır.
+
+1. Sol üstteki domatesi sağa sürükle. İki taş birbirinin yerine gider. Dönüşte hücreler kırmızı görünür. Taşlar yerlerine oturunca tekrar hamle yapabilirsin.
+2. Üst sırada soldan ikinci marulu aşağı sürükle. Taşlar yer değiştirir. Animasyon bittiğinde eşleşen üç domatesin zemini turkuaz olur. Önizleme burada bekler.
+3. **Gameplay > Game Bootstrap > ⋮ > Restart Swap Preview** ile tekrar başlat. Play modunda süreyi 1 saniyeye çıkar. Geçersiz bir takas sırasında başka taşlara dokun. İkinci bir hamle başlamamalı.
+4. Hareket sürerken Game penceresinin oranını değiştir. Taşlar tahtayla birlikte ölçeklenmeli. Bir sonraki denemede hareketin ortasında **Restart Swap Preview** seç. Taşlar hücrelerin merkezine dönmeli, eski animasyon devam etmemeli.
+
+`SwapPlayback` hamle başına bir kez `SwapResolver.TrySwap` çağırır. Core geçerli hamleyi hemen uygular ve geçersiz hamleyi geri alır. `SwapAnimator` her karede geçen süreyi iletir. Hızlanıp yavaşlayan hareket için Smoothstep eğrisi kullanılır. İki taş kısa ve karşılıklı yaylar çizer. `BoardView` konumları sabit hücre merkezlerinden hesaplar ve başarılı takasın sonunda taş nesnelerinin hücre referanslarını değiştirir.
+
+**Test Runner > EditMode > SwapPlaybackTests** içinde hareket, geri dönüş, giriş kilidi ve uzun kare süreleri için kontroller bulunur.
+
 ## 9. Taş seçimi ve takas önizlemesi
 
 `Scenes/Gameplay.unity` sahnesinde Play'e bas. Marul denemelerinde üst sırada soldan ikinci taşı kullan.
@@ -24,7 +37,7 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 |---|---|
 | Üst sıradaki marula dokun, sonra aynı marula tekrar dokun | Zemin önce sarı olur, sonra eski rengine döner. |
 | Bir taş seç, ardından uzak bir taşa veya tahta dışına dokun | Seçim uzak taşa geçer veya tahta dışında iptal olur. |
-| Sol üstteki domatesi sağa sürükle ve bırak | İki hücre kısa süre kırmızı olur. Taşlar yerlerini korur. |
+| Sol üstteki domatesi sağa sürükle ve bırak | İki hücre kısa süre kırmızı olur. Taşlar ilk konumlarına geri döner. |
 | Üst sıradaki marula, ardından hemen altındaki domatese dokun | Üstteki ilk üç domatesin zemini turkuaz olur. |
 | **Gameplay > Game Bootstrap** bileşeninin üç nokta menüsünden **Restart Swap Preview** seç | Play modunda başlangıç düzeni geri gelir. |
 | Aynı marulu aşağı sürükleyip bırak | İki dokunuşla aynı sonuç alınır. |

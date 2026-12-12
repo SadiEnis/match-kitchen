@@ -47,7 +47,6 @@ namespace MatchKitchen.Runtime.Gameplay
                 Vector3 point = origin + new Vector3(x, y);
                 cells[x, y] = CreateCell(cell, point);
                 var tile = Instantiate(tilePrefab, transform, false);
-                tile.transform.localPosition = point;
                 pieces[x, y] = tile;
                 RefreshTile(board, cell);
             }
@@ -55,6 +54,7 @@ namespace MatchKitchen.Runtime.Gameplay
 
         public void Refresh(BoardState board)
         {
+            ClearHighlights();
             for (int y = 0; y < board.Definition.Height; y++)
             for (int x = 0; x < board.Definition.Width; x++)
             {
@@ -63,13 +63,39 @@ namespace MatchKitchen.Runtime.Gameplay
             }
         }
 
-        public void RefreshTile(BoardState board, CellPosition cell)
+        public void RaiseTile(CellPosition cell)
+        {
+            pieces[cell.X, cell.Y].sortingOrder = tilePrefab.sortingOrder + 1;
+        }
+
+        public void SetSwapOffset(CellPosition from, CellPosition to, Vector3 offset)
+        {
+            // Anchor to the stationary cells so rounding errors never accumulate.
+            pieces[from.X, from.Y].transform.localPosition = cells[from.X, from.Y].transform.localPosition + offset;
+            pieces[to.X, to.Y].transform.localPosition = cells[to.X, to.Y].transform.localPosition - offset;
+        }
+
+        public void FinishSwap(BoardState board, CellPosition from, CellPosition to, bool accepted)
+        {
+            if (accepted)
+            {
+                var moving = pieces[from.X, from.Y];
+                pieces[from.X, from.Y] = pieces[to.X, to.Y];
+                pieces[to.X, to.Y] = moving;
+            }
+            RefreshTile(board, from);
+            RefreshTile(board, to);
+        }
+
+        private void RefreshTile(BoardState board, CellPosition cell)
         {
             string id = board.GetTile(cell);
             var tile = pieces[cell.X, cell.Y];
             Sprite sprite = null;
             if (id != null && !sprites.TryGetValue(id, out sprite))
                 throw new InvalidOperationException($"No tile sprite for '{id}' at {cell}.");
+            tile.transform.localPosition = cells[cell.X, cell.Y].transform.localPosition;
+            tile.sortingOrder = tilePrefab.sortingOrder;
             tile.sprite = sprite;
             tile.name = $"{id ?? "Empty"} {cell}";
         }

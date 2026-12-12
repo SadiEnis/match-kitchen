@@ -1,0 +1,58 @@
+using MatchKitchen.Core.Board;
+using UnityEngine;
+
+namespace MatchKitchen.Runtime.Gameplay
+{
+    public sealed class SwapAnimator : MonoBehaviour
+    {
+        [SerializeField, Min(0.01f), Tooltip("Duration of one leg. A rejected swap takes two legs.")]
+        private float secondsPerLeg = 0.16f;
+
+        private static readonly Color Rejected = new Color32(255, 112, 111, 255);
+        private static readonly Color Matched = new Color32(92, 232, 185, 255);
+
+        private BoardState board;
+        private BoardView view;
+        private SwapPlayback playback;
+
+        public bool InputLocked => !isActiveAndEnabled || playback == null || playback.InputLocked;
+
+        public void Initialize(BoardState state, BoardView boardView)
+        {
+            board = state;
+            view = boardView;
+            playback = new SwapPlayback(state);
+        }
+
+        public void TrySwap(CellPosition from, CellPosition to)
+        {
+            if (InputLocked || !playback.TryStart(from, to, secondsPerLeg)) return;
+            view.RaiseTile(from);
+        }
+
+        private void Update()
+        {
+            if (playback == null || !playback.IsAnimating) return;
+
+            bool wasReturning = playback.Returning;
+            playback.Advance(Time.deltaTime);
+            var from = playback.From;
+            var to = playback.To;
+            if (playback.IsAnimating)
+            {
+                view.SetSwapOffset(from, to, playback.Offset);
+                if (!wasReturning && playback.Returning)
+                {
+                    view.Highlight(from, Rejected);
+                    view.Highlight(to, Rejected);
+                }
+                return;
+            }
+
+            view.FinishSwap(board, from, to, playback.Result.Accepted);
+            view.ClearHighlights();
+            foreach (var cell in playback.Result.Matches)
+                view.Highlight(cell, Matched);
+        }
+    }
+}
