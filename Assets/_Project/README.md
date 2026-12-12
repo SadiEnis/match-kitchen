@@ -7,10 +7,28 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Core/Recipes | Unity bilmeyen C# tarif kuralları ve bağımsız ilerleme |
 | Core/Board | Tahtanın sabit düzeni ve her denemedeki taşlar |
 | Editor/Board | Taş koyma ve kaldırma denemesi |
+| Core/Matching | Tahtayı değiştirmeden eşleşen hücreleri bulma |
+| Editor/Matching | Eşleşmeleri örnek düzenlerde ve kendi çizdiğin tahtada görme |
 | Runtime/Data | Inspector'dan düzenlenen ScriptableObject tanımları |
 | Editor/Recipes | Tarif Inspector'ı ve Recipe Playground; oyuncu build'ine girmez |
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Marul, domates ve salata örnek asset'leri |
+
+## 3. Eşleşme bulma
+
+**Match Kitchen > Match Playground** penceresini aç. Play Mode gerekmez. Fırçayı seçip hücrelere tıklayarak örnek düzeni değiştirebilirsin.
+
+| Deneme | Beklenen sonuç |
+|---|---|
+| T şekli | İki üçlü bir hücreyi paylaşır. 5 taş işaretlenir. |
+| Kesişim | İki beşli bir hücreyi paylaşır. 9 taş işaretlenir. |
+| Kesinti | Kapalı hücre ve boşluk dizileri keser. 0 taş işaretlenir. |
+| Kesinti örneğinde alttaki iki domates çiftinin arasına domates koy | 5 domates işaretlenir. Üstteki kapalı hücreye taş konamaz. |
+| Boş tahtaya yalnızca çapraz üç marul koy | 0 taş işaretlenir. |
+
+`MatchFinder.Find(board)` satırları ve sütunları tarar. Aynı malzemeden üçüncü taşı gördüğünde ilk ikisini de işaretler. Dizi uzarsa yeni taşları ekler. İki yön aynı işaret tablosunu kullandığı için kesişim bir kez sayılır. Sonuç sol alttan başlayarak satır satır okunur.
+
+Tarama taşları silmez. Pencerede **Sil** fırçasıyla tahtayı elle düzenlersin. Test Runner içinde **EditMode > MatchFinderTests** grubunu açabilirsin.
 
 ## 2. Tahta veri modeli
 
