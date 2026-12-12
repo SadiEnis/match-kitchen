@@ -5,14 +5,37 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Klasör | Sorumluluk |
 |---|---|
 | Core/Recipes | Unity bilmeyen C# tarif kuralları ve bağımsız ilerleme |
-| Core/Board | Tahta düzeni, denemedeki taşlar ve eşleşmelerin temizlenmesi |
+| Core/Board | Tahta düzeni, denemedeki taşlar, temizleme ve yerçekimi |
 | Editor/Board | Taş koyma ve kaldırma denemesi |
 | Core/Matching | Eşleşmeleri bulma, takası doğrulama ve geçersiz takası geri alma |
-| Editor/Matching | Eşleşme, takas ve temizleme önizlemesi |
+| Editor/Matching | Eşleşme, takas, temizleme ve düşüş önizlemesi |
 | Runtime/Data | Inspector'dan düzenlenen ScriptableObject tanımları |
 | Editor/Recipes | Tarif Inspector'ı ve Recipe Playground; oyuncu build'ine girmez |
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Marul, domates ve salata örnek asset'leri |
+
+## 6. Yerçekimi (Gravity)
+
+**Match Kitchen > Match Playground** penceresinden **Yerçekimi** örneğini aç, ardından **Yerçekimini uygula** düğmesine bas. Play Mode gerekmez.
+
+| Taş | İlk konum | Son konum |
+|---|---|---|
+| Soldaki domates | (0, 3) | (0, 0) |
+| Soldaki marul | (0, 4) | (0, 1) |
+| Ortadaki marul | (2, 1) | (2, 0) |
+| Ortadaki domates | (2, 4) | (2, 3) |
+
+Sol alttaki hücre (0, 0). Solda domates ve marul sıralarını korur. Ortada (2, 2) kapalı olduğu için domates hemen üstünde durur. Alttaki boşluğu yalnız o bölümdeki taşlar doldurabilir.
+
+**Düşüş öncesi** ve **Şimdiki tahta** arasında geçiş yap. Şimdiki tahtada taşın üzerine geldiğinde düşüşün başlangıç ve bitiş koordinatlarını görebilirsin. Aşağı ok düşen taşı, onay işareti eşleşen taşı gösterir. İkisi birden geçerliyse eşleşme işareti önceliklidir.
+
+**T oluştur** örneğinde ortadaki domatesi üstündeki marulla değiştir. **Eşleşmeleri temizle** ile beş marulu kaldır. **Yerçekimini uygula** ile domates (2, 3) konumundan (2, 0) konumuna iner. Sayaç 1 kalır. Üstteki boşluklar yeniden doldurma aşamasına kadar açık kalır.
+
+**Boş tahta** örneğinde alt soldan başlayarak sağ yukarı doğru çapraz üç domates çiz. Yerçekimi üçünü alt sırada buluşturur. Yeni üçlü işaretlenir ve **Eşleşmeleri temizle** düğmesi açılır.
+
+`BoardResolver.ApplyGravity(board)` sütunları soldan sağa, her sütunu alttan üste bir kez tarar. `nextRow` sıradaki taşın yerleşeceği en alçak boş satırdır. Kapalı hücreye gelince bir üst satırdan devam eder. Her hareket eden taş için bir `TileFall` kaydı döner. `IngredientId`, `From` ve `To` animasyonun ihtiyaç duyacağı veriyi taşır. Sabit taşlar kayıt üretmez.
+
+Test Runner içinde **EditMode > GravityTests** grubunu açabilirsin.
 
 ## 5. Eşleşmeleri temizleme (Clear)
 
@@ -31,7 +54,7 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 - `ClearResult.Tiles` her kaldırılan taşın konumunu ve malzeme kimliğini saklar. Önizleme bu bilgiyi kullanır.
 - `ClearResult.Collected` o adımın malzeme sayılarını tutar. İleride sipariş dağıtıcısı bu bilgiyi alacak. Sonraki adıma malzeme devredilmez.
 
-Deneme penceresindeki düğme adımları ayrı incelemek içindir. Bu aşamada yerçekimi, yeniden doldurma ve sipariş dağıtımı çalışmaz. Test Runner içinde **EditMode > ClearTests** grubunu açabilirsin.
+Temizleme ve yerçekimi ayrı düğmelerle çalışır. Düşüşü görmek için temizlemeden sonra **Yerçekimini uygula** düğmesine bas. Test Runner içinde **EditMode > ClearTests** grubunu açabilirsin.
 
 ## 4. Komşu taşları değiştirme
 

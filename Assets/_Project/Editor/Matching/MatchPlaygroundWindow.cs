@@ -11,10 +11,12 @@ namespace MatchKitchen.Editor.Matching
         private static readonly string[] BrushNames = { "Marul", "Domates", "Sil" };
         private static readonly string[] BrushIds = { "lettuce", "tomato", null };
         private static readonly string[] Modes = { "Düzenle", "Takas" };
-        private static readonly string[] Views = { "Temizleme öncesi", "Şimdiki tahta" };
+        private static readonly string[] ClearViews = { "Temizleme öncesi", "Şimdiki tahta" };
+        private static readonly string[] GravityViews = { "Düşüş öncesi", "Şimdiki tahta" };
         private readonly HashSet<CellPosition> highlighted = new HashSet<CellPosition>();
-        private readonly Dictionary<CellPosition, string> clearedTiles = new Dictionary<CellPosition, string>();
-        private string clearSummary;
+        private readonly Dictionary<CellPosition, string> previousTiles = new Dictionary<CellPosition, string>();
+        private readonly Dictionary<CellPosition, TileFall> fallsByDestination = new Dictionary<CellPosition, TileFall>();
+        private string stepSummary;
         private bool showBefore;
         private BoardState board;
         private int brush;
@@ -28,13 +30,13 @@ namespace MatchKitchen.Editor.Matching
 
         private void OnEnable()
         {
-            minSize = new Vector2(440, 590);
+            minSize = new Vector2(460, 590);
             LoadExample(".....", ".MMM.", "..M..", "..M..", ".....");
         }
 
         private void OnGUI()
         {
-            EditorGUILayout.LabelField("Eşleşme, takas ve temizleme", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Tahta denemeleri", EditorStyles.boldLabel);
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("T şekli")) LoadExample(".....", ".MMM.", "..M..", "..M..", ".....");
@@ -49,11 +51,13 @@ namespace MatchKitchen.Editor.Matching
                 if (GUILayout.Button("Takas örneği")) LoadSwapExample("..M..", "..#..", ".....");
                 if (GUILayout.Button("Çift üçlü")) LoadSwapExample(".DMD.", "..#..", ".....");
                 if (GUILayout.Button("T oluştur")) LoadSwapExample("..M..", "..M..", "..M..");
+                if (GUILayout.Button("Yerçekimi")) LoadExample("M.D..", "D....", "..#..", "..M..", ".....");
             }
 
-            if (clearedTiles.Count > 0)
+            if (previousTiles.Count > 0)
             {
-                bool preview = GUILayout.Toolbar(showBefore ? 0 : 1, Views) == 0;
+                var views = fallsByDestination.Count > 0 ? GravityViews : ClearViews;
+                bool preview = GUILayout.Toolbar(showBefore ? 0 : 1, views) == 0;
                 if (preview != showBefore) selected = null;
                 showBefore = preview;
             }
@@ -72,12 +76,17 @@ namespace MatchKitchen.Editor.Matching
             }
 
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField(showBefore
-                ? $"Temizleme öncesi  •  {clearedTiles.Count} eşleşen taş"
-                : $"Eşleşen taş sayısı  •  {highlighted.Count}", EditorStyles.boldLabel);
-            using (new EditorGUI.DisabledScope(showBefore || highlighted.Count == 0))
-                if (GUILayout.Button("Eşleşmeleri temizle", GUILayout.Height(26))) ClearMatches();
-            if (clearSummary != null) EditorGUILayout.LabelField(clearSummary, EditorStyles.boldLabel);
+            int beforeCount = fallsByDestination.Count == 0 ? previousTiles.Count : 0;
+            EditorGUILayout.LabelField($"Eşleşen taş sayısı  •  {(showBefore ? beforeCount : highlighted.Count)}",
+                EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(showBefore || highlighted.Count == 0))
+                    if (GUILayout.Button("Eşleşmeleri temizle", GUILayout.Height(26))) ClearMatches();
+                using (new EditorGUI.DisabledScope(showBefore || highlighted.Count > 0 || fallsByDestination.Count > 0))
+                    if (GUILayout.Button("Yerçekimini uygula", GUILayout.Height(26))) ApplyGravity();
+            }
+            if (stepSummary != null) EditorGUILayout.LabelField(stepSummary, EditorStyles.boldLabel);
             if (swapMode) EditorGUILayout.LabelField($"Yapılan geçerli takas  •  {acceptedMoves}");
 
             if (showBefore)
@@ -110,21 +119,46 @@ namespace MatchKitchen.Editor.Matching
             highlighted.Clear();
             ResetComparison();
             foreach (var tile in result.Tiles)
-                clearedTiles.Add(tile.Position, tile.IngredientId);
+                previousTiles.Add(tile.Position, tile.IngredientId);
 
             var totals = new List<string>();
             foreach (var pair in result.Collected)
                 totals.Add($"{TileName(pair.Key)} × {pair.Value}");
-            clearSummary = $"Son temizleme  •  {result.Tiles.Count} taş  •  {string.Join(" + ", totals)}";
-            feedback = "Hücreler boş kaldı. Temizleme ek hamle harcamaz.";
+            stepSummary = $"Son temizleme  •  {result.Tiles.Count} taş  •  {string.Join(" + ", totals)}";
+            feedback = "Boşlukları kapatmak için Yerçekimini uygula düğmesine bas.";
             Repaint();
+        }
+
+        private void ApplyGravity()
+        {
+            selected = null;
+            feedback = null;
+            var falls = BoardResolver.ApplyGravity(board);
+            if (falls.Count == 0)
+            {
+                stepSummary = "Düşebilecek taş yok.";
+                return;
+            }
+
+            RefreshMatches();
+            // A destination may have been another tile's source. Restore sources last.
+            foreach (var fall in falls)
+            {
+                fallsByDestination.Add(fall.To, fall);
+                previousTiles[fall.To] = null;
+            }
+            foreach (var fall in falls)
+                previousTiles[fall.From] = fall.IngredientId;
+
+            stepSummary = $"{falls.Count} taş düştü  •  Hareketi görmek için taşın üzerine gel.";
         }
 
         // The preview overlays the old tiles. It never writes them back into the board.
         private void ResetComparison()
         {
-            clearedTiles.Clear();
-            clearSummary = null;
+            previousTiles.Clear();
+            fallsByDestination.Clear();
+            stepSummary = null;
             showBefore = false;
         }
 
@@ -139,22 +173,26 @@ namespace MatchKitchen.Editor.Matching
         private void DrawCell(CellPosition cell)
         {
             bool playable = board.Definition.IsPlayable(cell);
-            bool matched = highlighted.Contains(cell);
+            bool matched = !showBefore && highlighted.Contains(cell);
             string tile = board.GetTile(cell);
-            if (showBefore && clearedTiles.TryGetValue(cell, out string removed))
+            if (showBefore && previousTiles.TryGetValue(cell, out string previousTile))
             {
-                tile = removed;
-                matched = true;
+                tile = previousTile;
+                matched = fallsByDestination.Count == 0;
             }
+            bool hasFall = fallsByDestination.TryGetValue(cell, out var fall) && !showBefore;
+            string tooltip = hasFall ? $"{TileName(fall.IngredientId)}  {fall.From} → {fall.To}" : cell.ToString();
             string label = playable ? TileName(tile) : "Kapalı";
             Color previous = GUI.backgroundColor;
             bool isSelected = selected.HasValue && selected.Value.Equals(cell);
             if (isSelected) GUI.backgroundColor = Color.cyan;
             else if (matched) GUI.backgroundColor = new Color(0.42f, 1f, 0.65f);
+            else if (hasFall) GUI.backgroundColor = new Color(0.55f, 0.8f, 1f);
 
             using (new EditorGUI.DisabledScope(showBefore || !playable || (swapMode && tile == null)))
             {
-                var content = new GUIContent(isSelected ? "▸ " + label : matched ? "✓ " + label : label, cell.ToString());
+                string marker = isSelected ? "▸ " : matched ? "✓ " : hasFall ? "↓ " : "";
+                var content = new GUIContent(marker + label, tooltip);
                 if (GUILayout.Button(content, GUILayout.Height(40)))
                 {
                     if (swapMode) SelectForSwap(cell);
