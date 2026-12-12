@@ -1,0 +1,5 @@
+{
+  "name": "MatchKitchen.Runtime",
+  "rootNamespace": "MatchKitchen.Runtime",
+  "references": ["MatchKitchen.Core"]
+}

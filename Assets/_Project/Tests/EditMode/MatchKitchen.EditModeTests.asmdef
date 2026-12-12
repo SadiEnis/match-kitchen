@@ -1,0 +1,7 @@
+{
+  "name": "MatchKitchen.EditModeTests",
+  "rootNamespace": "MatchKitchen.Tests",
+  "references": ["MatchKitchen.Core", "MatchKitchen.Runtime"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

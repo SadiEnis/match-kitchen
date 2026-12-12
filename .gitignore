@@ -1,0 +1,75 @@
+# Unity generated files
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/MemoryCaptures/
+/Recordings/
+/TestResults/
+/[Tt]est[Rr]esults.xml
+/test-results.xml
+*.utmp
+
+# Plastic workspace metadata and local conflict copies (keep ignore.conf versioned)
+/.plastic/
+*.private
+*.private.meta
+*.private.[0-9]*
+
+# IDE and local tooling
+/.vs/
+/.vsconfig
+/.idea/
+/.vscode/
+/.consulo/
+/.gradle/
+/ExportedObj/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.tmp
+*.booproj
+*.svd
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Build outputs and signing secrets
+*.apk
+*.aab
+*.app
+*.unitypackage
+*.keystore
+*.jks
+/keystore.properties
+/.env
+/.env.local
+/.env.*.local
+
+# Unity generated content
+/Assets/AssetStoreTools/
+/Assets/AssetStoreTools.meta
+/Assets/Plugins/PlasticSCM*
+/Assets/AddressableAssetsData/*/*.bin*
+/Assets/StreamingAssets/aa/
+/Assets/StreamingAssets/aa.meta
+/sysinfo.txt
+/crashlytics-build.properties
+~UnityDirMonSyncFile~*
+
+# OS files
+.DS_Store*
+Thumbs.db
+Desktop.ini

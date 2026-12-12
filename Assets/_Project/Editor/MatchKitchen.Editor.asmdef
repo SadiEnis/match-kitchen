@@ -1,0 +1,6 @@
+{
+  "name": "MatchKitchen.Editor",
+  "rootNamespace": "MatchKitchen.Editor",
+  "references": ["MatchKitchen.Core", "MatchKitchen.Runtime"],
+  "includePlatforms": ["Editor"]
+}

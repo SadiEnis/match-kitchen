@@ -1,0 +1,5 @@
+{
+  "name": "MatchKitchen.Core",
+  "rootNamespace": "MatchKitchen.Core",
+  "noEngineReferences": true
+}
