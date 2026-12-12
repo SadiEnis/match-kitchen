@@ -1,16 +1,33 @@
-# Match Kitchen — ilk adım
+# Match Kitchen
 
 Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları yerinde kalır.
 
 | Klasör | Sorumluluk |
 |---|---|
 | Core/Recipes | Unity bilmeyen C# tarif kuralları ve bağımsız ilerleme |
+| Core/Board | Tahtanın sabit düzeni ve her denemedeki taşlar |
+| Editor/Board | Taş koyma ve kaldırma denemesi |
 | Runtime/Data | Inspector'dan düzenlenen ScriptableObject tanımları |
 | Editor/Recipes | Tarif Inspector'ı ve Recipe Playground; oyuncu build'ine girmez |
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Marul, domates ve salata örnek asset'leri |
 
-## Unity'den takip et
+## 2. Tahta veri modeli
+
+Unity'de **Match Kitchen > Board Playground** menüsünü aç. Play Mode gerekmez.
+
+1. Sol alttaki (0, 0) marulu seç ve **Taşı kaldır** düğmesine bas. Hücre boş kalır.
+2. **Domates koy** düğmesine bas. Aynı koordinatta artık yeni bir taş var.
+3. Ortadaki **Kapalı** hücrelerden birini seç. Burada taşın bulunmasına izin verilmez.
+4. **Başlangıç düzenine dön** ile yeni bir deneme başlat. Sol altta tekrar marul görürsün.
+
+`CellPosition` koordinatı belirtir. X sağa, Y yukarı artar. `BoardDefinition` boyutları, kapalı hücreleri ve başlangıç taşlarını saklar. `CreateState()` her denemeye ayrı bir taş dizisi verir.
+
+`BoardState.GetTile` bir malzeme kimliği veya `null` döndürür. Hem boş hem de kapalı hücrelerde taş yoktur. İkisinin farkını `BoardDefinition.IsPlayable` belirtir. `RemoveTile` kaldırılan taşın kimliğini döndürür. İleride toplama hesabı bu değeri kullanabilir.
+
+Örnek 5 × 4 tahta bellekte yaşar. Düşme, eşleşme ve siparişlere sayma bu adımın dışındadır. Test Runner'da **EditMode > BoardTests** aramasıyla altı senaryoyu çalıştırabilirsin.
+
+## 1. Tarif örneği
 
 1. `Content/Recipes/Salad` asset'ini seç. Ingredients altında Lettuce: 3 ve Tomato: 2 görürsün.
 2. Inspector'daki **Recipe Playground'da aç** düğmesine bas; alternatif menü: **Match Kitchen > Recipe Playground**.
