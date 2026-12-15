@@ -16,6 +16,27 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Malzemeler, tarifler, başlangıç düzenleri, sprite'lar ve prefab'lar |
 
+## 12. Düşüş animasyonu
+
+`Scenes/Gameplay.unity` sahnesini aç ve Play'e bas. **Gameplay > Swap Animator > Gravity** altında iki ayar var.
+
+| Ayar | Varsayılan | Etkisi |
+|---|---|---|
+| One Cell Seconds | 0,15 | Taşın bir hücre düşme süresi. Hareketi yavaş izlemek için 0,5 deneyebilirsin. |
+| Bounce Height | 0,08 | Sekmenin hücre yüksekliğine oranı. 0 sekmeyi kapatır. |
+
+1. **Sol alt köşedeki limonu sağa sürükle.** Soldan ikinci sütunda üç limon temizlenir. Üstlerindeki beş taş birlikte üçer hücre düşer ve hafifçe seker. Sütunun en üstünde üç boş hücre kalır.
+2. **Gameplay > Game Bootstrap > ⋮ > Restart Swap Preview** ile yeniden başlat. Üst sırada soldan ikinci marulu aşağı sürükle. En üstteki üç domates temizlenir. Üstlerinde taş olmadığı için düşüş olmaz.
+3. Yeniden başlat ve sol alttaki limon hamlesini yavaş çekimde dene. Düşüş sırasında Game penceresinin oranını değiştir. Taşlar aynı sütunda kalmalı. Hareket sırasında yeniden başlatırsan tüm taşlar ilk konumlarına dönmeli.
+
+`BoardView.FinishClear` temizlenen taşların görsellerini kaldırır. Ardından `SwapPlayback.BeginGravity` bir kez `BoardResolver.ApplyGravity` çağırır. Core tahtayı günceller ve her düşüş için başlangıç ve hedef hücrelerini içeren bir `TileFall` kaydı döndürür.
+
+`GravityPlayback` tüm taşlar için aynı ivmeyi kullanır. Düşüş süresi, tek hücre süresiyle mesafenin karekökünün çarpımıdır. Dört hücrelik düşüş, tek hücrelik düşüşün iki katı sürer. İnişte üstteki taşın konumu alttaki taşın sekmesini sınırlar.
+
+`BoardView` hareketi tahtanın yerel koordinatlarında oynatır. Hareket bitince taş referanslarını alttan üste günceller. Böylece bir taşın çıktığı hücreye üstündeki taş yerleşebilir. Bu önizleme düşüşten sonra bekler. Yeni taş üretimi ve zincirleme eşleşmeler henüz sahneye bağlanmadı.
+
+Otomatik kontroller için **Test Runner > EditMode > GravityPlaybackTests** grubunu açabilirsin.
+
 ## 11. Eşleşen taşların temizlenmesi
 
 1. `Scenes/Gameplay.unity` sahnesini aç ve Play'e bas. **Gameplay > Swap Animator > Clear Duration** temizleme süresini saniye cinsinden belirler. Varsayılan değer 0,24 saniye. Hareketi yavaşça incelemek için Play modunda 1 saniyeyi deneyebilirsin.
@@ -25,7 +46,7 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 
 `BoardView.FinishSwap` taşları yerlerine oturtur. Ardından `SwapPlayback.BeginClear`, `BoardResolver.ClearMatches` ile eşleşmeleri bir kez temizler. Core'daki hücreler o anda boşalır. `ClearResult` silinen taşların koordinatlarını ve toplanan miktarları saklar. Gelecekte efektler için de bu koordinatlar kullanılabilir.
 
-`ClearPlayback` bütün taşlar için tek bir ölçek katsayısı hesaplar. Sürenin ilk %30'unda taşlar başlangıç boyutunun %116'sına ulaşır. Kalan sürede sıfıra küçülürler. `BoardView` sonunda ilgili sprite'ları kaldırır ve nesnelerin ölçeğini geri yükler. Önizleme boş hücrelerde durur. Düşüş ve dolum henüz sahneye bağlanmadı.
+`ClearPlayback` bütün taşlar için tek bir ölçek katsayısı hesaplar. Sürenin ilk %30'unda taşlar başlangıç boyutunun %116'sına ulaşır. Kalan sürede sıfıra küçülürler. `BoardView` sonunda ilgili sprite'ları kaldırır ve nesnelerin ölçeğini geri yükler. Ardından düşüş aşaması başlar.
 
 Otomatik kontroller için **Test Runner > EditMode > ClearPlaybackTests** grubunu çalıştırabilirsin.
 

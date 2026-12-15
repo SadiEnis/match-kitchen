@@ -77,12 +77,7 @@ namespace MatchKitchen.Runtime.Gameplay
 
         public void FinishSwap(BoardState board, CellPosition from, CellPosition to, bool accepted)
         {
-            if (accepted)
-            {
-                var moving = pieces[from.X, from.Y];
-                pieces[from.X, from.Y] = pieces[to.X, to.Y];
-                pieces[to.X, to.Y] = moving;
-            }
+            if (accepted) ExchangePieces(from, to);
             RefreshTile(board, from);
             RefreshTile(board, to);
         }
@@ -102,6 +97,37 @@ namespace MatchKitchen.Runtime.Gameplay
             ClearHighlights();
             foreach (var tile in result.Tiles)
                 RefreshTile(board, tile.Position);
+        }
+
+        public void SetFallPositions(GravityPlayback gravity)
+        {
+            for (int i = 0; i < gravity.Falls.Count; i++)
+            {
+                var fall = gravity.Falls[i];
+                Vector3 target = cells[fall.To.X, fall.To.Y].transform.localPosition;
+                pieces[fall.From.X, fall.From.Y].transform.localPosition =
+                    target + Vector3.up * gravity.HeightAboveTarget(i);
+            }
+        }
+
+        public void FinishGravity(BoardState board, IReadOnlyList<TileFall> falls)
+        {
+            // In bottom-up order every destination holds a vacant renderer.
+            // A source can become the next destination in the same column.
+            foreach (var fall in falls)
+            {
+                ExchangePieces(fall.From, fall.To);
+                RefreshTile(board, fall.To);
+                if (board.GetTile(fall.From) == null)
+                    RefreshTile(board, fall.From);
+            }
+        }
+
+        private void ExchangePieces(CellPosition from, CellPosition to)
+        {
+            var moving = pieces[from.X, from.Y];
+            pieces[from.X, from.Y] = pieces[to.X, to.Y];
+            pieces[to.X, to.Y] = moving;
         }
 
         private void RefreshTile(BoardState board, CellPosition cell)

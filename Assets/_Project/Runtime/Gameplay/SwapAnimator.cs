@@ -11,6 +11,13 @@ namespace MatchKitchen.Runtime.Gameplay
         [SerializeField, Min(0.01f), Tooltip("Seconds for the matched tiles to grow and disappear together.")]
         private float clearDuration = 0.24f;
 
+        [Header("Gravity")]
+        [SerializeField, Min(0.01f), Tooltip("Time to fall one cell before the bounce.")]
+        private float oneCellSeconds = 0.15f;
+
+        [SerializeField, Range(0f, 0.15f), Tooltip("Maximum rebound in cell units. Zero disables the bounce.")]
+        private float bounceHeight = 0.08f;
+
         private static readonly Color Rejected = new Color32(255, 112, 111, 255);
         private static readonly Color Matched = new Color32(92, 232, 185, 255);
 
@@ -36,13 +43,16 @@ namespace MatchKitchen.Runtime.Gameplay
         private void Update()
         {
             if (playback == null) return;
-            if (playback.Clear?.IsAnimating == true)
-            {
+            if (playback.IsAnimating)
+                UpdateSwap();
+            else if (playback.Clear?.IsAnimating == true)
                 UpdateClear(playback.Clear);
-                return;
-            }
-            if (!playback.IsAnimating) return;
+            else if (playback.Gravity?.IsAnimating == true)
+                UpdateGravity(playback.Gravity);
+        }
 
+        private void UpdateSwap()
+        {
             bool wasReturning = playback.Returning;
             playback.Advance(Time.deltaTime);
             var from = playback.From;
@@ -75,7 +85,20 @@ namespace MatchKitchen.Runtime.Gameplay
             if (clear.IsAnimating)
                 view.SetClearScale(clear.Result, clear.Scale);
             else
+            {
+                // Hide the cleared sprites before the model compacts the columns.
                 view.FinishClear(board, clear.Result);
+                playback.BeginGravity(oneCellSeconds, bounceHeight);
+            }
+        }
+
+        private void UpdateGravity(GravityPlayback gravity)
+        {
+            gravity.Advance(Time.deltaTime);
+            if (gravity.IsAnimating)
+                view.SetFallPositions(gravity);
+            else
+                view.FinishGravity(board, gravity.Falls);
         }
     }
 }

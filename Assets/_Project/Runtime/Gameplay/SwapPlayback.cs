@@ -20,8 +20,9 @@ namespace MatchKitchen.Runtime.Gameplay
         public bool Returning => IsAnimating && !Result.Accepted && elapsed >= legSeconds;
 
         public ClearPlayback Clear { get; private set; }
+        public GravityPlayback Gravity { get; private set; }
 
-        // Keep input locked through the clear and the preview of the empty cells.
+        // The preview stops after gravity until refill is connected.
         public bool InputLocked => IsAnimating || Result?.Accepted == true;
 
         public SwapPlayback(BoardState board)
@@ -51,6 +52,12 @@ namespace MatchKitchen.Runtime.Gameplay
         {
             if (IsAnimating || Result?.Accepted != true) return null;
             return Clear ??= new ClearPlayback(BoardResolver.ClearMatches(board), seconds);
+        }
+
+        public GravityPlayback BeginGravity(float oneCellSeconds, float bounceHeight)
+        {
+            if (Clear == null || Clear.IsAnimating) return null;
+            return Gravity ??= new GravityPlayback(BoardResolver.ApplyGravity(board), oneCellSeconds, bounceHeight);
         }
 
         public void Advance(float deltaSeconds)
