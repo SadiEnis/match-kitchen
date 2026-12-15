@@ -16,12 +16,25 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Malzemeler, tarifler, başlangıç düzenleri, sprite'lar ve prefab'lar |
 
+## 11. Eşleşen taşların temizlenmesi
+
+1. `Scenes/Gameplay.unity` sahnesini aç ve Play'e bas. **Gameplay > Swap Animator > Clear Duration** temizleme süresini saniye cinsinden belirler. Varsayılan değer 0,24 saniye. Hareketi yavaşça incelemek için Play modunda 1 saniyeyi deneyebilirsin.
+2. Sol üstteki domatesi sağa sürükle. Geçersiz takasta taşlar geri dönmeli ve hiçbir hücre boşalmamalı.
+3. Üst sırada soldan ikinci marulu aşağı sürükle. Takas tamamlanınca ilk üç domates birlikte büyüyüp küçülerek kaybolmalı. Marul ikinci sırada kalmalı. Turkuaz vurgu kalkmalı ve üstte üç boş hücre görünmeli.
+4. **Gameplay > Game Bootstrap > ⋮ > Restart Swap Preview** ile yeniden başlat. Aynı hamleyi tekrarla ve bu kez taşlar küçülürken yeniden başlat. Tüm taşlar ilk ölçek ve konumlarına dönmeli.
+
+`BoardView.FinishSwap` taşları yerlerine oturtur. Ardından `SwapPlayback.BeginClear`, `BoardResolver.ClearMatches` ile eşleşmeleri bir kez temizler. Core'daki hücreler o anda boşalır. `ClearResult` silinen taşların koordinatlarını ve toplanan miktarları saklar. Gelecekte efektler için de bu koordinatlar kullanılabilir.
+
+`ClearPlayback` bütün taşlar için tek bir ölçek katsayısı hesaplar. Sürenin ilk %30'unda taşlar başlangıç boyutunun %116'sına ulaşır. Kalan sürede sıfıra küçülürler. `BoardView` sonunda ilgili sprite'ları kaldırır ve nesnelerin ölçeğini geri yükler. Önizleme boş hücrelerde durur. Düşüş ve dolum henüz sahneye bağlanmadı.
+
+Otomatik kontroller için **Test Runner > EditMode > ClearPlaybackTests** grubunu çalıştırabilirsin.
+
 ## 10. Takas animasyonu
 
 `Scenes/Gameplay.unity` sahnesinde Play'e bas. **Gameplay > Swap Animator > Seconds Per Leg** tek yönün süresini saniye cinsinden ayarlar. Varsayılan değer 0,16 saniyedir. Geçersiz hamlede gidiş ve dönüş toplam 0,32 saniye sürer. Her hamle başladığı andaki süreyi kullanır.
 
 1. Sol üstteki domatesi sağa sürükle. İki taş birbirinin yerine gider. Dönüşte hücreler kırmızı görünür. Taşlar yerlerine oturunca tekrar hamle yapabilirsin.
-2. Üst sırada soldan ikinci marulu aşağı sürükle. Taşlar yer değiştirir. Animasyon bittiğinde eşleşen üç domatesin zemini turkuaz olur. Önizleme burada bekler.
+2. Üst sırada soldan ikinci marulu aşağı sürükle. Taşlar yer değiştirir. Eşleşen üç domatesin zemini temizleme süresince turkuaz olur.
 3. **Gameplay > Game Bootstrap > ⋮ > Restart Swap Preview** ile tekrar başlat. Play modunda süreyi 1 saniyeye çıkar. Geçersiz bir takas sırasında başka taşlara dokun. İkinci bir hamle başlamamalı.
 4. Hareket sürerken Game penceresinin oranını değiştir. Taşlar tahtayla birlikte ölçeklenmeli. Bir sonraki denemede hareketin ortasında **Restart Swap Preview** seç. Taşlar hücrelerin merkezine dönmeli, eski animasyon devam etmemeli.
 
@@ -38,7 +51,7 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Üst sıradaki marula dokun, sonra aynı marula tekrar dokun | Zemin önce sarı olur, sonra eski rengine döner. |
 | Bir taş seç, ardından uzak bir taşa veya tahta dışına dokun | Seçim uzak taşa geçer veya tahta dışında iptal olur. |
 | Sol üstteki domatesi sağa sürükle ve bırak | İki hücre kısa süre kırmızı olur. Taşlar ilk konumlarına geri döner. |
-| Üst sıradaki marula, ardından hemen altındaki domatese dokun | Üstteki ilk üç domatesin zemini turkuaz olur. |
+| Üst sıradaki marula, ardından hemen altındaki domatese dokun | Üstteki ilk üç domates vurgulanır ve temizlenir. |
 | **Gameplay > Game Bootstrap** bileşeninin üç nokta menüsünden **Restart Swap Preview** seç | Play modunda başlangıç düzeni geri gelir. |
 | Aynı marulu aşağı sürükleyip bırak | İki dokunuşla aynı sonuç alınır. |
 
@@ -46,7 +59,7 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 
 `BoardGesture` hücre kenarının %35'inden kısa hareketleri dokunma olarak yorumlar. Uzun sürükleme tek bir komşuyu hedefler. Çapraza yakın sürüklemeler iptal edilir. Geçerlilik kararını `SwapResolver` verir. `BoardView` başarılı takasta yalnızca iki taşın görselini günceller.
 
-Bu prototipte ilk geçerli takastan sonra girdi kilitlenir. Temizleme, düşüş ve dolum henüz sahnede oynatılmaz. Otomatik kontroller için **Test Runner > EditMode > BoardGestureTests** grubunu çalıştırabilirsin.
+Bu prototipte ilk geçerli takastan sonra girdi kilitlenir. Otomatik kontroller için **Test Runner > EditMode > BoardGestureTests** grubunu çalıştırabilirsin.
 
 ## 8. Gameplay sahnesi
 

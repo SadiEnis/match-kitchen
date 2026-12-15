@@ -19,7 +19,9 @@ namespace MatchKitchen.Runtime.Gameplay
         public bool IsAnimating { get; private set; }
         public bool Returning => IsAnimating && !Result.Accepted && elapsed >= legSeconds;
 
-        // The preview holds a successful match until the clear step is connected.
+        public ClearPlayback Clear { get; private set; }
+
+        // Keep input locked through the clear and the preview of the empty cells.
         public bool InputLocked => IsAnimating || Result?.Accepted == true;
 
         public SwapPlayback(BoardState board)
@@ -42,6 +44,13 @@ namespace MatchKitchen.Runtime.Gameplay
             legSeconds = Math.Max(0.01f, secondsPerLeg);
             IsAnimating = true;
             return true;
+        }
+
+        // Called after the view has placed the swapped tiles at their destinations.
+        public ClearPlayback BeginClear(float seconds)
+        {
+            if (IsAnimating || Result?.Accepted != true) return null;
+            return Clear ??= new ClearPlayback(BoardResolver.ClearMatches(board), seconds);
         }
 
         public void Advance(float deltaSeconds)

@@ -8,6 +8,9 @@ namespace MatchKitchen.Runtime.Gameplay
         [SerializeField, Min(0.01f), Tooltip("Duration of one leg. A rejected swap takes two legs.")]
         private float secondsPerLeg = 0.16f;
 
+        [SerializeField, Min(0.01f), Tooltip("Seconds for the matched tiles to grow and disappear together.")]
+        private float clearDuration = 0.24f;
+
         private static readonly Color Rejected = new Color32(255, 112, 111, 255);
         private static readonly Color Matched = new Color32(92, 232, 185, 255);
 
@@ -32,7 +35,13 @@ namespace MatchKitchen.Runtime.Gameplay
 
         private void Update()
         {
-            if (playback == null || !playback.IsAnimating) return;
+            if (playback == null) return;
+            if (playback.Clear?.IsAnimating == true)
+            {
+                UpdateClear(playback.Clear);
+                return;
+            }
+            if (!playback.IsAnimating) return;
 
             bool wasReturning = playback.Returning;
             playback.Advance(Time.deltaTime);
@@ -51,8 +60,22 @@ namespace MatchKitchen.Runtime.Gameplay
 
             view.FinishSwap(board, from, to, playback.Result.Accepted);
             view.ClearHighlights();
-            foreach (var cell in playback.Result.Matches)
-                view.Highlight(cell, Matched);
+            var clear = playback.BeginClear(clearDuration);
+            if (clear == null) return;
+            foreach (var tile in clear.Result.Tiles)
+            {
+                view.Highlight(tile.Position, Matched);
+                view.RaiseTile(tile.Position);
+            }
+        }
+
+        private void UpdateClear(ClearPlayback clear)
+        {
+            clear.Advance(Time.deltaTime);
+            if (clear.IsAnimating)
+                view.SetClearScale(clear.Result, clear.Scale);
+            else
+                view.FinishClear(board, clear.Result);
         }
     }
 }

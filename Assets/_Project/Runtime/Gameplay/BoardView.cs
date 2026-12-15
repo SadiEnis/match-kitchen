@@ -87,6 +87,23 @@ namespace MatchKitchen.Runtime.Gameplay
             RefreshTile(board, to);
         }
 
+        public void SetClearScale(ClearResult result, float multiplier)
+        {
+            Vector3 scale = tilePrefab.transform.localScale * multiplier;
+            for (int i = 0; i < result.Tiles.Count; i++)
+            {
+                var cell = result.Tiles[i].Position;
+                pieces[cell.X, cell.Y].transform.localScale = scale;
+            }
+        }
+
+        public void FinishClear(BoardState board, ClearResult result)
+        {
+            ClearHighlights();
+            foreach (var tile in result.Tiles)
+                RefreshTile(board, tile.Position);
+        }
+
         private void RefreshTile(BoardState board, CellPosition cell)
         {
             string id = board.GetTile(cell);
@@ -95,6 +112,7 @@ namespace MatchKitchen.Runtime.Gameplay
             if (id != null && !sprites.TryGetValue(id, out sprite))
                 throw new InvalidOperationException($"No tile sprite for '{id}' at {cell}.");
             tile.transform.localPosition = cells[cell.X, cell.Y].transform.localPosition;
+            tile.transform.localScale = tilePrefab.transform.localScale;
             tile.sortingOrder = tilePrefab.sortingOrder;
             tile.sprite = sprite;
             tile.name = $"{id ?? "Empty"} {cell}";
