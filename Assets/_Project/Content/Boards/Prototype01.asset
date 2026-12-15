@@ -12,6 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5d15eb17b2545b9b80d75d89598c0ece, type: 3}
   m_Name: Prototype01
   m_EditorClassIdentifier:
+  refillPool:
+  - ingredient: {fileID: 11400000, guid: 5397142f04a94a38a5ae60f590f09b98, type: 2}
+    weight: 1
+  - ingredient: {fileID: 11400000, guid: 9c573bf25e2f43fb9fd4617b48fa407a, type: 2}
+    weight: 1
+  - ingredient: {fileID: 11400000, guid: 3cb5ea71b3fa14cc5ea51ce7315729d3, type: 2}
+    weight: 1
+  - ingredient: {fileID: 11400000, guid: 8866ec3229b42ed2a17e969e47d8cbb3, type: 2}
+    weight: 1
+  - ingredient: {fileID: 11400000, guid: 75afd4d462ac6ec96d724871078b3cee, type: 2}
+    weight: 1
   rows:
   - cells:
     - {fileID: 11400000, guid: 5397142f04a94a38a5ae60f590f09b98, type: 2}

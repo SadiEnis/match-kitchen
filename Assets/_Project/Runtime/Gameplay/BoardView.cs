@@ -24,6 +24,14 @@ namespace MatchKitchen.Runtime.Gameplay
         private readonly List<(SpriteRenderer Cell, Color Original)> highlights = new List<(SpriteRenderer, Color)>();
         private SpriteRenderer[,] cells;
         private SpriteRenderer[,] pieces;
+        private SpriteMask refillMask;
+        private Sprite maskSprite;
+        private MaterialPropertyBlock tileProperties;
+
+#if UNITY_EDITOR
+        internal string SpriteNameAt(CellPosition cell) =>
+            pieces[cell.X, cell.Y].sprite?.name ?? "(boş)";
+#endif
 
         public void Build(BoardState board)
         {
@@ -35,6 +43,7 @@ namespace MatchKitchen.Runtime.Gameplay
             }
 
             var layout = board.Definition;
+            CreateRefillMask(layout);
             cells = new SpriteRenderer[layout.Width, layout.Height];
             pieces = new SpriteRenderer[layout.Width, layout.Height];
             frame.size = new Vector2(layout.Width + 0.5f, layout.Height + 0.5f);
@@ -54,6 +63,7 @@ namespace MatchKitchen.Runtime.Gameplay
 
         public void Refresh(BoardState board)
         {
+            refillMask.enabled = false;
             ClearHighlights();
             for (int y = 0; y < board.Definition.Height; y++)
             for (int x = 0; x < board.Definition.Width; x++)
@@ -123,6 +133,37 @@ namespace MatchKitchen.Runtime.Gameplay
             }
         }
 
+        public void BeginRefill(BoardState board, RefillPlayback refill)
+        {
+            refillMask.enabled = true;
+            foreach (var spawn in refill.Spawns)
+            {
+                // Gravity already put a vacant renderer at each destination.
+                RefreshTile(board, spawn.To);
+                pieces[spawn.To.X, spawn.To.Y].maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+            }
+            SetSpawnPositions(refill);
+        }
+
+        public void SetSpawnPositions(RefillPlayback refill)
+        {
+            for (int i = 0; i < refill.Spawns.Count; i++)
+            {
+                var to = refill.Spawns[i].To;
+                var tile = pieces[to.X, to.Y];
+                tile.enabled = refill.HasEntered(i);
+                tile.transform.localPosition = cells[to.X, to.Y].transform.localPosition
+                    + Vector3.up * refill.HeightAboveTarget(i);
+            }
+        }
+
+        public void FinishRefill(BoardState board, IReadOnlyList<TileSpawn> spawns)
+        {
+            foreach (var spawn in spawns)
+                RefreshTile(board, spawn.To);
+            refillMask.enabled = false;
+        }
+
         private void ExchangePieces(CellPosition from, CellPosition to)
         {
             var moving = pieces[from.X, from.Y];
@@ -139,8 +180,20 @@ namespace MatchKitchen.Runtime.Gameplay
                 throw new InvalidOperationException($"No tile sprite for '{id}' at {cell}.");
             tile.transform.localPosition = cells[cell.X, cell.Y].transform.localPosition;
             tile.transform.localScale = tilePrefab.transform.localScale;
+            tile.enabled = true;
+            tile.maskInteraction = SpriteMaskInteraction.None;
             tile.sortingOrder = tilePrefab.sortingOrder;
             tile.sprite = sprite;
+            // Reused masked sprites can draw a shared texture despite distinct sprite
+            // references. Bind the texture per renderer, including after unmasking.
+            if (sprite == null)
+                tile.SetPropertyBlock(null);
+            else
+            {
+                tileProperties ??= new MaterialPropertyBlock();
+                tileProperties.SetTexture("_MainTex", sprite.texture);
+                tile.SetPropertyBlock(tileProperties);
+            }
             tile.name = $"{id ?? "Empty"} {cell}";
         }
 
@@ -156,6 +209,35 @@ namespace MatchKitchen.Runtime.Gameplay
             foreach (var highlight in highlights)
                 highlight.Cell.color = highlight.Original;
             highlights.Clear();
+        }
+
+        private void CreateRefillMask(BoardDefinition layout)
+        {
+            // One pixel per cell, aligned with the board's bottom-left origin.
+            var texture = new Texture2D(layout.Width, layout.Height, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            for (int y = 0; y < layout.Height; y++)
+            for (int x = 0; x < layout.Width; x++)
+                texture.SetPixel(x, y, layout.IsPlayable(new CellPosition(x, y)) ? Color.white : Color.clear);
+            texture.Apply(false);
+
+            maskSprite = Sprite.Create(texture, new Rect(0, 0, layout.Width, layout.Height),
+                new Vector2(0.5f, 0.5f), 1f, 0, SpriteMeshType.FullRect);
+            refillMask = new GameObject("Refill Mask").AddComponent<SpriteMask>();
+            refillMask.transform.SetParent(transform, false);
+            refillMask.sprite = maskSprite;
+            refillMask.alphaCutoff = 0.5f;
+            refillMask.enabled = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (maskSprite == null) return;
+            Destroy(maskSprite.texture);
+            Destroy(maskSprite);
         }
 
         private SpriteRenderer CreateCell(CellPosition cell, Vector3 point)

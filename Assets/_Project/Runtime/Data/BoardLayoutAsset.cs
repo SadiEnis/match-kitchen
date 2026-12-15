@@ -14,8 +14,34 @@ namespace MatchKitchen.Runtime.Data
             public IngredientAsset[] cells = Array.Empty<IngredientAsset>();
         }
 
+        [Serializable]
+        private sealed class RefillEntry
+        {
+            public IngredientAsset ingredient;
+            [Min(1)] public int weight = 1;
+        }
+
         [SerializeField, Tooltip("Top row first, cells from left to right. A missing ingredient leaves a playable cell empty.")]
         private Row[] rows = Array.Empty<Row>();
+
+        [SerializeField, Tooltip("Relative weights for newly spawned tiles. Keep the order stable for seed replays.")]
+        private RefillEntry[] refillPool = Array.Empty<RefillEntry>();
+
+        public IngredientPool ToIngredientPool()
+        {
+            if (refillPool.Length == 0)
+                throw new ArgumentException($"Board '{name}' needs at least one refill ingredient.");
+
+            var entries = new (string Id, int Weight)[refillPool.Length];
+            for (int i = 0; i < entries.Length; i++)
+            {
+                var entry = refillPool[i];
+                if (entry == null || entry.ingredient == null)
+                    throw new ArgumentException($"Missing ingredient at refill index {i} on '{name}'.");
+                entries[i] = (entry.ingredient.Id, entry.weight);
+            }
+            return new IngredientPool(entries);
+        }
 
         public BoardDefinition ToDefinition()
         {

@@ -16,6 +16,28 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | Tests/EditMode | Core davranışları ve asset/snapshot sınırı |
 | Content | Malzemeler, tarifler, başlangıç düzenleri, sprite'lar ve prefab'lar |
 
+## 13. Dolum animasyonu
+
+`Scenes/Gameplay.unity` sahnesini aç ve Play'e bas. **Gameplay > Swap Animator > Gravity > One Cell Seconds** değerini 0,5 yaparak hem düşüşü hem dolumu yavaş izleyebilirsin.
+
+1. Sol alt köşedeki limonu sağa sürükle. İkinci sütundaki beş taş düştükten sonra tahtanın üst kenarından üç yeni taş girer. İlk giren taş en derine düşer. Tahta 64 taşa döner.
+2. **Gameplay > Game Bootstrap > ⋮ > Restart Swap Preview** ile yeniden başlat. Üst sırada soldan ikinci marulu aşağı sürükle. Mevcut taşlar düşmeden ilk üç sütuna birer taş gelmeli.
+3. Dolum sırasında ekran oranını değiştir. Çerçevenin dışında bekleyen taşlar görünmemeli. Hareket sürerken yeniden başlatırsan eski sıra iptal edilmeli ve tüm taşlar ilk konumlarına dönmeli.
+
+**Content > Boards > Prototype01 > Refill Pool** malzeme listesini ve ağırlıkları saklar. İlk örnekte beş malzemenin de ağırlığı 1. Ağırlığı toplam ağırlığa böldüğünde tek seçimdeki olasılığı bulursun. Yeni malzemenin görselini **Board > Board View > Tiles** listesine de ekle.
+
+**Gameplay > Game Bootstrap > Use Fixed Seed** varsayılan olarak kapalıdır. Her Play veya **Restart Swap Preview** yeni bir seed seçer. Aynı oturumdaki çekilişler tek bir diziden ilerler. Rastgele seçim aynı malzemeyi art arda üretebilir.
+
+Bir sonucu tekrar görmek için dolumdan sonra **Game Bootstrap > ⋮ > Log Last Refill** seç. Console'da o denemenin seed'i, her hedef hücre için üretilen malzeme ve atanan sprite adı görünür. **Use Fixed Seed** seçeneğini aç, **Preview Seed** alanına bu sayıyı yaz ve önizlemeyi yeniden başlat. Havuz, liste sırası ve hamle aynı kaldığında dolum tekrarlanır.
+
+Dörtlü denemesi için soldan üçüncü sütunda, alttan üçüncü sıradaki marulu sağa sürükle. Varsayılan havuz ve sabit seed 42 ile sırayla limon, marul, limon ve havuç gelir. Sabit seed 15 ile dört marul gelir.
+
+Dolum animasyonunu kontrol etmek için sabit seed 43 ile önizlemeyi yeniden başlat. İlk hamlede soldan dördüncü sütunda, alttan üçüncü sıradaki patlıcanı sola sürükle. Üçüncü sütuna sırasıyla domates, limon, patlıcan ve marul girmeli. Taşlar düşerken görünüşleri değişmemeli. Yerleştiklerinde bu sırayı aşağıdan yukarıya doğru kontrol et. **Log Last Refill** atanan sprite adını gösterdiği için ekranda çizilen ürünleri de ayrıca kontrol et.
+
+`BoardResolver.Refill` boşlukları bir kez doldurur. `RefillPlayback` her `TileSpawn` kaydındaki giriş hücresini ve sıra numarasını kullanır. `FallMotion` mevcut ve yeni taşlara aynı ivme ve sekmeyi uygular. `BoardView` boş hücrelerin görsel nesnelerini yeniden kullanır. Tahta biçimindeki `SpriteMask` yalnızca giriş sırasında görünmesi gereken kısımları gösterir.
+
+Önizleme dolum bitince bekler. Yeni eşleşmeler oluşabilir. Otomatik zincirleme çözümleme bir sonraki adımdır. **Test Runner > EditMode** içinde `RefillPlaybackTests` ve `GameplayAssetTests` gruplarını çalıştırabilirsin.
+
 ## 12. Düşüş animasyonu
 
 `Scenes/Gameplay.unity` sahnesini aç ve Play'e bas. **Gameplay > Swap Animator > Gravity** altında iki ayar var.
@@ -25,7 +47,7 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 | One Cell Seconds | 0,15 | Taşın bir hücre düşme süresi. Hareketi yavaş izlemek için 0,5 deneyebilirsin. |
 | Bounce Height | 0,08 | Sekmenin hücre yüksekliğine oranı. 0 sekmeyi kapatır. |
 
-1. **Sol alt köşedeki limonu sağa sürükle.** Soldan ikinci sütunda üç limon temizlenir. Üstlerindeki beş taş birlikte üçer hücre düşer ve hafifçe seker. Sütunun en üstünde üç boş hücre kalır.
+1. **Sol alt köşedeki limonu sağa sürükle.** Soldan ikinci sütunda üç limon temizlenir. Üstlerindeki beş taş birlikte üçer hücre düşer ve hafifçe seker. Ardından sütunun üstündeki üç boş hücreye yeni taşlar girer.
 2. **Gameplay > Game Bootstrap > ⋮ > Restart Swap Preview** ile yeniden başlat. Üst sırada soldan ikinci marulu aşağı sürükle. En üstteki üç domates temizlenir. Üstlerinde taş olmadığı için düşüş olmaz.
 3. Yeniden başlat ve sol alttaki limon hamlesini yavaş çekimde dene. Düşüş sırasında Game penceresinin oranını değiştir. Taşlar aynı sütunda kalmalı. Hareket sırasında yeniden başlatırsan tüm taşlar ilk konumlarına dönmeli.
 
@@ -33,7 +55,7 @@ Bu klasör oyuna ait kod ve içeriktir. Unity şablonunun mevcut sahne/ayarları
 
 `GravityPlayback` tüm taşlar için aynı ivmeyi kullanır. Düşüş süresi, tek hücre süresiyle mesafenin karekökünün çarpımıdır. Dört hücrelik düşüş, tek hücrelik düşüşün iki katı sürer. İnişte üstteki taşın konumu alttaki taşın sekmesini sınırlar.
 
-`BoardView` hareketi tahtanın yerel koordinatlarında oynatır. Hareket bitince taş referanslarını alttan üste günceller. Böylece bir taşın çıktığı hücreye üstündeki taş yerleşebilir. Bu önizleme düşüşten sonra bekler. Yeni taş üretimi ve zincirleme eşleşmeler henüz sahneye bağlanmadı.
+`BoardView` hareketi tahtanın yerel koordinatlarında oynatır. Hareket bitince taş referanslarını alttan üste günceller. Böylece bir taşın çıktığı hücreye üstündeki taş yerleşebilir. Düşüşten sonra dolum başlar.
 
 Otomatik kontroller için **Test Runner > EditMode > GravityPlaybackTests** grubunu açabilirsin.
 
@@ -41,7 +63,7 @@ Otomatik kontroller için **Test Runner > EditMode > GravityPlaybackTests** grub
 
 1. `Scenes/Gameplay.unity` sahnesini aç ve Play'e bas. **Gameplay > Swap Animator > Clear Duration** temizleme süresini saniye cinsinden belirler. Varsayılan değer 0,24 saniye. Hareketi yavaşça incelemek için Play modunda 1 saniyeyi deneyebilirsin.
 2. Sol üstteki domatesi sağa sürükle. Geçersiz takasta taşlar geri dönmeli ve hiçbir hücre boşalmamalı.
-3. Üst sırada soldan ikinci marulu aşağı sürükle. Takas tamamlanınca ilk üç domates birlikte büyüyüp küçülerek kaybolmalı. Marul ikinci sırada kalmalı. Turkuaz vurgu kalkmalı ve üstte üç boş hücre görünmeli.
+3. Üst sırada soldan ikinci marulu aşağı sürükle. Takas tamamlanınca ilk üç domates birlikte büyüyüp küçülerek kaybolmalı. Marul ikinci sırada kalmalı. Turkuaz vurgu kalkmalı ve üstteki üç hücreye yeni taşlar girmeli.
 4. **Gameplay > Game Bootstrap > ⋮ > Restart Swap Preview** ile yeniden başlat. Aynı hamleyi tekrarla ve bu kez taşlar küçülürken yeniden başlat. Tüm taşlar ilk ölçek ve konumlarına dönmeli.
 
 `BoardView.FinishSwap` taşları yerlerine oturtur. Ardından `SwapPlayback.BeginClear`, `BoardResolver.ClearMatches` ile eşleşmeleri bir kez temizler. Core'daki hücreler o anda boşalır. `ClearResult` silinen taşların koordinatlarını ve toplanan miktarları saklar. Gelecekte efektler için de bu koordinatlar kullanılabilir.

@@ -24,13 +24,21 @@ namespace MatchKitchen.Runtime.Gameplay
         private BoardState board;
         private BoardView view;
         private SwapPlayback playback;
+        private IngredientPool pool;
+        private IRandomSource random;
 
         public bool InputLocked => !isActiveAndEnabled || playback == null || playback.InputLocked;
 
-        public void Initialize(BoardState state, BoardView boardView)
+#if UNITY_EDITOR
+        internal RefillPlayback LastRefill => playback?.Refill;
+#endif
+
+        public void Initialize(BoardState state, BoardView boardView, IngredientPool pool, IRandomSource random)
         {
             board = state;
             view = boardView;
+            this.pool = pool;
+            this.random = random;
             playback = new SwapPlayback(state);
         }
 
@@ -49,6 +57,8 @@ namespace MatchKitchen.Runtime.Gameplay
                 UpdateClear(playback.Clear);
             else if (playback.Gravity?.IsAnimating == true)
                 UpdateGravity(playback.Gravity);
+            else if (playback.Refill?.IsAnimating == true)
+                UpdateRefill(playback.Refill);
         }
 
         private void UpdateSwap()
@@ -88,7 +98,9 @@ namespace MatchKitchen.Runtime.Gameplay
             {
                 // Hide the cleared sprites before the model compacts the columns.
                 view.FinishClear(board, clear.Result);
-                playback.BeginGravity(oneCellSeconds, bounceHeight);
+                var gravity = playback.BeginGravity(oneCellSeconds, bounceHeight);
+                // A top-row clear leaves gaps but no existing tiles to animate.
+                if (!gravity.IsAnimating) BeginRefill();
             }
         }
 
@@ -98,7 +110,25 @@ namespace MatchKitchen.Runtime.Gameplay
             if (gravity.IsAnimating)
                 view.SetFallPositions(gravity);
             else
+            {
                 view.FinishGravity(board, gravity.Falls);
+                BeginRefill();
+            }
+        }
+
+        private void BeginRefill()
+        {
+            var refill = playback.BeginRefill(pool, random, oneCellSeconds, bounceHeight);
+            if (refill.IsAnimating) view.BeginRefill(board, refill);
+        }
+
+        private void UpdateRefill(RefillPlayback refill)
+        {
+            refill.Advance(Time.deltaTime);
+            if (refill.IsAnimating)
+                view.SetSpawnPositions(refill);
+            else
+                view.FinishRefill(board, refill.Spawns);
         }
     }
 }

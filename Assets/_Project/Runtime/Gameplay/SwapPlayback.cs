@@ -21,8 +21,9 @@ namespace MatchKitchen.Runtime.Gameplay
 
         public ClearPlayback Clear { get; private set; }
         public GravityPlayback Gravity { get; private set; }
+        public RefillPlayback Refill { get; private set; }
 
-        // The preview stops after gravity until refill is connected.
+        // The preview stops after refill until cascades are connected.
         public bool InputLocked => IsAnimating || Result?.Accepted == true;
 
         public SwapPlayback(BoardState board)
@@ -58,6 +59,12 @@ namespace MatchKitchen.Runtime.Gameplay
         {
             if (Clear == null || Clear.IsAnimating) return null;
             return Gravity ??= new GravityPlayback(BoardResolver.ApplyGravity(board), oneCellSeconds, bounceHeight);
+        }
+
+        public RefillPlayback BeginRefill(IngredientPool pool, IRandomSource random, float oneCellSeconds, float bounceHeight)
+        {
+            if (Gravity == null || Gravity.IsAnimating) return null;
+            return Refill ??= new RefillPlayback(BoardResolver.Refill(board, pool, random), oneCellSeconds, bounceHeight);
         }
 
         public void Advance(float deltaSeconds)

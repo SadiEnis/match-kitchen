@@ -9,6 +9,26 @@ namespace MatchKitchen.Tests
     public class GameplayAssetTests
     {
         [Test]
+        public void PrototypeRefillsSecondColumnFromItsConfiguredPool()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<BoardLayoutAsset>(
+                "Assets/_Project/Content/Boards/Prototype01.asset");
+            var board = asset.ToDefinition().CreateState();
+            var swap = SwapResolver.TrySwap(board, new CellPosition(0, 0), new CellPosition(1, 0));
+            Assert.That(swap.Accepted, Is.True);
+            BoardResolver.ClearMatches(board);
+            BoardResolver.ApplyGravity(board);
+            var spawns = BoardResolver.Refill(board, asset.ToIngredientPool(), new SeededRandomSource(42));
+            Assert.That(spawns.Count, Is.EqualTo(3));
+            for (int i = 0; i < spawns.Count; i++)
+            {
+                Assert.That(spawns[i].To, Is.EqualTo(new CellPosition(1, 5 + i)));
+                Assert.That(spawns[i].EntryCell, Is.EqualTo(new CellPosition(1, 7)));
+            }
+            Assert.That(BoardResolver.GetRefillStatus(board), Is.EqualTo(RefillStatus.Full));
+        }
+
+        [Test]
         public void PrototypeStartsFullWithoutMatchesAndHasAKnownMove()
         {
             var asset = AssetDatabase.LoadAssetAtPath<BoardLayoutAsset>(
